@@ -35,5 +35,12 @@ GUI users: download the build for your platform from [Releases](https://github.c
 
 ### Documentation Map
 - **[Usage Guide](EN-Usage-Guide)**: complete usage from subscription import to proxy and TUN.
+- **[Core Proxy Modes](EN-Core-Proxy-Modes)**: the 7 modes — Transparent, MITM, QUIC, TLS-RF, Migration, Server, WARP.
+- **[Auto Routing](EN-Auto-Routing)**: how GFWList-based auto routing works.
+- **[Custom Rules Guide](EN-Custom-Rules-Guide)**: optimizing rules for specific sites.
+- **[GUI Configuration](EN-GUI-Configuration)**: key configuration points of every GUI page.
+- **[Certificate Installation](EN-Installation-Certificate)**: installing the root CA for MITM / QUIC.
+- **[Server Deployment](EN-Server-Deployment)**: deploying the server-side component for Server mode.
 - **[CLI Reference](EN-CLI-Reference)**: every command of the cross-platform CLI and TUI (including the subscription group).
 - **[Code Structure](EN-Code-Structure)**: repository layout and data flow for contributors.
+- **[FAQ](EN-FAQ)**: certificate warnings, rules not applying, subscription updates and more.

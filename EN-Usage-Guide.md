@@ -50,7 +50,7 @@ Once started, FlowWeaver serves HTTP and SOCKS5 on the same mixed port (configur
 
 ## 5. Proxy Modes
 
-Each site group can use one of the following modes (usable with built-in rules when no subscription is active):
+Each site group can use one of the following modes (usable with built-in rules when no subscription is active). Full details in [Core Proxy Modes](EN-Core-Proxy-Modes):
 
 | Mode | One-liner |
 |---|---|
@@ -63,12 +63,12 @@ Each site group can use one of the following modes (usable with built-in rules w
 
 ## 6. Certificate (required for MITM / QUIC)
 
-- GUI: **Settings → Certificate Management → Reinstall Certificate**.
+- GUI: **Settings → Certificate Management → Reinstall Certificate** — see [Certificate Installation](EN-Installation-Certificate).
 - CLI: `flowweaver ca install` (admin / root required).
 
 ## 7. Advanced Features
 
-- **Smart routing**: GFWList-based automatic identification of blocked domains.
+- **Smart routing**: GFWList-based automatic identification of blocked domains — see [Auto Routing](EN-Auto-Routing); rule optimization ideas in the [Custom Rules Guide](EN-Custom-Rules-Guide).
 - **Encrypted DNS (DoH)**: anti-pollution resolver with multi-node failover (`dns list|test`).
 - **ECH injection**: automatically fetches and injects ECH Config (`ech fetch <domain>`).
 - **Cloudflare IP pool**: auto speed-test, health checks and refresh (`cf status|refresh|health`).

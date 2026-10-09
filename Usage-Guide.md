@@ -50,7 +50,7 @@ flowweaver sub test           # 逐个测试节点连通性
 
 ## 5. 代理模式
 
-每个站点组可选以下模式（无订阅时可配合内置规则使用）：
+每个站点组可选以下模式（无订阅时可配合内置规则使用），完整原理见 [核心模式详解](Core-Proxy-Modes)：
 
 | 模式 | 一句话说明 |
 |---|---|
@@ -63,12 +63,12 @@ flowweaver sub test           # 逐个测试节点连通性
 
 ## 6. 证书（MITM / QUIC 必备）
 
-- GUI：**设置 → 证书管理 → 重新安装证书**。
+- GUI：**设置 → 证书管理 → 重新安装证书**，详见 [证书重装指南](Installation-Certificate)。
 - CLI：`flowweaver ca install`（需要管理员 / root）。
 
 ## 7. 进阶功能
 
-- **智能分流**：基于 GFWList 自动识别受限域名。
+- **智能分流**：基于 GFWList 自动识别受限域名，详见 [智能分流详解](Auto-Routing)；规则优化思路见 [规则自定义指南](Custom-Rules-Guide)。
 - **加密 DNS（DoH）**：抗污染解析器，多节点故障转移（`dns list|test`）。
 - **ECH 注入**：自动获取并注入 ECH Config（`ech fetch <域名>`）。
 - **Cloudflare IP 优选池**：自动测速、健康检查与刷新（`cf status|refresh|health`）。
