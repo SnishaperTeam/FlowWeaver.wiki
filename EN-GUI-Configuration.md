@@ -21,7 +21,7 @@ When adding a domain in "Rule Settings":
     2. **Regex Match**: starts with `~` (e.g., `~.*google.*`).
     3. **Suffix/Wildcard Match**: the longer the domain, the higher the weight.
     The system automatically picks the most precise rule, so you never have to worry about rule conflicts.
-- **Upstream Address**: each rule can specify an upstream IP / Server host (`DIRECT` means a direct outbound).
+- **Upstream Address**: each rule can specify an upstream IP (`DIRECT` means a direct outbound).
 
 ### 4. Fake SNI One-Click Generation
 

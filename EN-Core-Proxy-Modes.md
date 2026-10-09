@@ -2,7 +2,7 @@
 
 # Core Proxy Modes
 
-FlowWeaver supports 7 proxy modes to handle different network environments and bypass requirements. When a Clash subscription is active, sites not covered by the subscription rules can still use these modes.
+FlowWeaver supports 5 proxy modes to handle different network environments and bypass requirements. When a Clash subscription is active, sites not covered by the subscription rules can still use these modes.
 
 ### 1. Transparent (Direct)
 - **Architecture**: Client -> Optimization Node -> Target Site.
@@ -28,21 +28,7 @@ FlowWeaver supports 7 proxy modes to handle different network environments and b
     - **Feature Confusion**: Modifies TLS minor version numbers or uses OOB data injection.
 - **Note**: Success rate depends on DPI iterations and may decrease over time.
 
-### 5. Migration (Session Migration)
+### 5. Migration (TLS 1.2 Session Resumption)
 - **Principle**: With the help of a migration server (`migration server`), an established TLS session with the target site is migrated to a new connection without redoing the handshake.
 - **Use Case**: Fast recovery when a connection gets reset mid-stream, reducing both the fingerprint exposure and the latency of a fresh handshake.
 - **Configuration**: `migration status|on|off|server|test` (CLI).
-
-### 6. Server (Reverse Proxy Relay)
-- **Architecture**: Client -> Optimization Node (CF Workers / VPS) -> Target Site.
-- **Principle**:
-    - **Featureless Connection**: Uses a custom L7 modification (format `/{token}/{target_host}/{path}`) instead of standard proxy protocols.
-    - **Traffic Masquerading**: Appears as normal HTTPS traffic. Returns 404 Not Found for invalid tokens.
-    - **Security Washing**: Strips identifying headers like `X-Forwarded-For` and removes restrictive CSP policies.
-- **Use Case**: Bypassing IP-based blocking or high-latency direct connections. The server-side component is shared with [SniShaper](https://github.com/SnishaperTeam/SniShaper) — see [Server Deployment](EN-Server-Deployment).
-
-### 7. WARP (Masque Tunnel Acceleration)
-- **Architecture**: Client -> Local WARP Tunnel -> Target Site.
-- **Principle**: Brings up a Cloudflare WARP Masque tunnel.
-- **Use Case**: Obtaining a clean IP for specific site restrictions (e.g., ChatGPT).
-- **Compatibility**: Incompatible with ECH and the Cloudflare IP pool.

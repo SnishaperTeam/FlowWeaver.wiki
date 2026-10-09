@@ -2,7 +2,7 @@
 
 # 核心代理模式介绍 (Core Proxy Modes)
 
-FlowWeaver 提供 7 种模式，各模式通过不同的策略来绕过网络阻断。启用 Clash 订阅时，未匹配订阅规则的站点也可以继续使用这些模式。
+FlowWeaver 提供 5 种模式，各模式通过不同的策略来绕过网络阻断。启用 Clash 订阅时，未匹配订阅规则的站点也可以继续使用这些模式。
 
 ### 1. Transparent (透传模式)
 *   **原理**：仅修改本地 DNS 解析或指定目标 IP。
@@ -26,20 +26,7 @@ FlowWeaver 提供 7 种模式，各模式通过不同的策略来绕过网络阻
     - **特征混淆**：修改 TLS 次要版本号或使用 OOB (带外数据) 注入混淆。
 *   **注意**：其成功率取决于 DPI 的迭代，可用性可能随时间降低。
 
-### 5. Migration (会话迁移)
+### 5. Migration (TLS 1.2 会话恢复)
 *   **原理**：在迁移服务器（`migration server`）辅助下，将本地与目标站之间已建立的 TLS 会话迁移到新连接，无需重新完成握手。
 *   **用途**：连接中途被重置时快速恢复会话，降低重建握手的特征暴露与延迟。
 *   **配置**：`migration status|on|off|server|test`（CLI）。
-
-### 6. Server (服务端反代中转)
-*   **架构**：客户端 → 优化节点 (CF Workers / VPS) → 目标网站。
-*   **原理**：
-    - **无特征连接**：客户端不使用传统的代理协议（如 HTTP Proxy/SOCKS5），而是将原始请求进行 **L7 层修改**，通过特定的 URL 路径（格式 `/{token}/{target_host}/{path}`）与服务端通信。
-    - **流量伪装**：对于防火墙而言，这只是对 CDN 或 VPS 的普通 HTTPS 访问。如果鉴权 Token 不匹配，服务端会返回标准的 **404 Not Found** 页面。
-    - **安全清洗**：服务端在转发请求前会剥离 `X-Forwarded-For`、`X-Real-IP` 等容易暴露客户端身份的头信息，并自动移除限制性的 CSP 策略。
-*   **用途**：主要用于对抗基于 IP 的严密封锁、直连延迟过高或由 CDN 优选无法解决的特殊网络环境。服务端组件与 [SniShaper](https://github.com/SnishaperTeam/SniShaper) 共用，部署方式见 [服务端部署](Server-Deployment)。
-
-### 7. WARP (Masque 隧道加速)
-*   **原理**：拉起 Cloudflare WARP Masque 隧道。
-*   **用途**：主要用于获取干净的 IP 以解决目标网站访问限制（如 ChatGPT）。
-*   **兼容性**：不兼容 ECH 和 Cloudflare IP 优选池。

@@ -28,4 +28,4 @@ This page summarizes common issues users encounter during the configuration and 
 - **Manual Reset**: Clear the IP pool and restart the optimization (`flowweaver cf refresh`).
 
 ### 6. Advanced ECH Incompatibility
-- **Support**: Not all websites support ECH. If the connection fails consistently even with optimized IPs, try switching to MITM or Server mode.
+- **Support**: Not all websites support ECH. If the connection fails consistently even with optimized IPs, try switching to MITM or TLS-RF mode, or route the site via a subscription node.

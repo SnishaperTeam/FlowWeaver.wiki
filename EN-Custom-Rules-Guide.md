@@ -35,9 +35,9 @@ If the target site supports QUIC (confirm via https://http3check.net/):
 - **Solution**: Switch to **QUIC Direct** mode.
 - **Advantage**: QUIC has natural anti-interference characteristics and reconnection mechanisms, providing a more stable connection experience.
 
-#### IP blocked? — Use Server mode
+#### IP blocked? — Use a subscription node
 If the target site's IPs are strictly blocked, or the modes above all fail:
-- **Solution**: Switch to **Server** mode and configure a working upstream Server node (see [Server Deployment](EN-Server-Deployment)).
+- **Solution**: Point the domain to an available proxy group / node in the subscription rules, or fill a working exit into the rule's "Upstream Address".
 
 ---
 
