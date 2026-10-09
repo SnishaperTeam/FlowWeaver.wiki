@@ -46,7 +46,7 @@ Assign a specific DNS resolution mode per rule:
 - `ipv4_only` / `ipv6_only`: specific benefits in IPv6-only or certain dual-stack environments.
 
 ### 8. First-Launch Tutorial
-- After selecting the language on first launch, a short tutorial walks you through the basics: starting the proxy, importing a subscription, picking a node, installing the certificate, and TUN mode.
+- After selecting the language on first launch, a spotlight tutorial highlights the real UI elements: you actually click the "Start Proxy" and "System Proxy" buttons and are guided past subscription import, node selection, and the TUN settings.
 - Once finished (or skipped), a flag is written to the registry at `HKCU\Software\FlowWeaver` (`tutorial_done`), so the tutorial does not reappear after an app update.
 - To replay it later: **Settings → General → Getting Started → Replay Tutorial**. For advanced topics, keep reading this Wiki.
 
