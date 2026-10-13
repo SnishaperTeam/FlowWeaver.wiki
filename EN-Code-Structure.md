@@ -9,7 +9,7 @@ Repository layout for contributors and downstream developers. For conventions se
 | Layer | Technology |
 |---|---|
 | Backend | Go 1.27+, Wails v3 bindings, module name `flowweaver` |
-| Frontend | React 19 + TypeScript + MUI + Vite, `@heroicons/react` icons |
+| Frontend | React 19 + TypeScript + MUI + Vite, `@iconify/react` icons (Material Symbols / MDI, bundled offline) |
 | Core | Mihomo-derived core process (built with the `with_gvisor` tag; TUN depends on gVisor) |
 | Packaging | Windows MSIX (PFX-signed), 12-target cross-platform CLI matrix |
 
@@ -20,7 +20,8 @@ FlowWeaver/
 ├── main.go                 # Entry point: Wails app assembly + tray setup
 ├── app/                    # Go backend application layer
 │   ├── app_api.go          #   App struct and all frontend-bound APIs
-│   ├── app_subscription.go #   Subscription APIs (import/switch/node selection)
+│   ├── app_subscription.go #   Subscription APIs (import/switch/node selection) + node/service latency probes
+│   ├── app_fragment.go     #   TLS fragmentation config API (get/set/reset)
 │   ├── app_system.go       #   System proxy toggle (registry writes)
 │   ├── autostart_*.go      #   Autostart (Windows: Task Scheduler)
 │   ├── app_tray*.go        #   Tray: build, session watch, reshow
@@ -46,7 +47,7 @@ FlowWeaver/
 │   ├── cfpool/             #   Cloudflare IP pool
 │   ├── dohresolver/        #   DoH resolver (multi-node failover)
 │   ├── rules/gfwlist.go    #   GFWList suffix matching (local cache only)
-│   └── tlsfrag/            #   TLS-RF fragmentation implementation
+│   └── tlsfrag/            #   TLS-RF fragmentation implementation (records/segments/interval configurable)
 ├── evolution/              # Rule evolution testing: tester, rule generator, result analysis
 ├── cli/                    # Headless CLI (build tag: headless)
 │   ├── main.go             #   Entry + command dispatch
@@ -57,7 +58,7 @@ FlowWeaver/
 │                           #   DNS, Evolution, Logs, Settings, About, Welcome
 ├── common/                 # Cross-platform helpers (open file/URL, paths, crash logs)
 ├── rules/config.json       # Site-group rules
-├── config/settings.json    # App settings: ports, TUN, theme, Cloudflare IPs, etc.
+├── config/settings.json    # App settings: ports, TUN (stack/adapter name), theme & appearance mode, TLS fragmentation, Cloudflare IPs, etc.
 └── Platform.md / build.md  # Platform support and build matrix docs
 ```
 
@@ -77,6 +78,7 @@ App API (app/app_api.go)
 
 - Frontend state sync: the backend emits `app:state` / `app:state_changed` events via `emitFrontendState()`; the frontend subscribes and refreshes.
 - Subscription activation chain: `sub use` → subscription rules load through `rules_merge.go` and hide the built-in rules → node selections persist to the subscription store → `subscription_dialer.go` dials the selected node (TCP/UDP).
+- TLS fragmentation settings fall back across three levels: per-rule `frag` > global `fragment` section in `settings.json` > `tlsfrag.DefaultTLSRF*` presets; `NumRecords=1` with `NumSegments>=2` means TCP-only fragmentation (bytes untouched, cut point moved before the SNI).
 - WireGuard tunnels run on a userspace IP stack — no kernel NIC, no routing table changes; TUN UDP traffic goes through `singtun`'s UDP relay via the currently selected subscription node.
 - TUN data plane only **sniffs domains for routing rebuild** (reads the first packet for SNI when fake-ip reverse lookup fails) and **never rewrites the ClientHello** — the TLS transcript hash covers the entire handshake, and modifying bytes in transit causes bad record MAC errors. SNI masquerading happens only at the TLS endpoint (MITM outbound replay).
 - Core RPC isolation: the core and its client authenticate with a one-shot token (`Ping`/`Shutdown` both verify it), so overlapping instances cannot kill a freshly started core.
