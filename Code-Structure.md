@@ -10,7 +10,7 @@
 |---|---|
 | 后端 | Go 1.27+，Wails v3 绑定，模块名 `flowweaver` |
 | 前端 | React 19 + TypeScript + MUI + Vite，`@iconify/react` 图标（Material Symbols / MDI，离线打包） |
-| 核心 | Mihomo 衍生核心进程（`with_gvisor` 标签构建，TUN 依赖 gVisor） |
+| 核心 | Mihomo 衍生核心进程（`with_gvisor` 标签构建，TUN 依赖 gVisor）；订阅节点拨号/测速以库形式直接复用 mihomo `adapter` |
 | 打包 | Windows MSIX（PFX 签名）、跨平台 CLI 12 目标矩阵 |
 
 ## 目录结构
@@ -40,7 +40,7 @@ FlowWeaver/
 │   ├── tun_flow.go         #   TUN 流量接入代理服务器
 │   └── auto_routing.go     #   自动路由
 ├── pkg/                    # 独立功能包
-│   ├── subscription/       #   Clash 订阅解析（节点/代理组/规则）
+│   ├── subscription/       #   Clash 订阅解析（节点/代理组/规则）；mihomo.go 经 mihomo 库拨号/UDP/测速
 │   ├── singtun/            #   TUN 网卡管理（sing-tun 集成，gVisor 栈，UDP relay）
 │   ├── netiface/           #   物理网卡探测与出站绑定
 │   ├── certmanager/        #   CA 证书生成与安装
@@ -77,7 +77,7 @@ App API (app/app_api.go)
 ```
 
 - 前端状态同步：后端通过 `emitFrontendState()` 发出 `app:state` / `app:state_changed` 事件，前端订阅后刷新 UI。
-- 订阅生效链路：`sub use` → 订阅规则经 `rules_merge.go` 合并加载并隐藏内置规则 → 节点选择写入订阅存储 → `subscription_dialer.go` 按选中节点拨号（TCP/UDP）。
+- 订阅生效链路：`sub use` → 订阅规则经 `rules_merge.go` 合并加载并隐藏内置规则 → 节点选择写入订阅存储 → `subscription_dialer.go` 按选中节点拨号（TCP/UDP）。带原始 Clash 配置的节点优先经 `pkg/subscription/mihomo.go` 走 mihomo `adapter.ParseProxy`（协议/传输支持与 Clash 内核完全一致，节点测速即内核 `URLTest`），无原始配置的节点回落自研拨号器。
 - TLS 分片参数三级回落：规则级 `frag` > 全局 `settings.json` 的 `fragment` 段 > `tlsfrag.DefaultTLSRF*` 预设；`NumRecords=1` 且 `NumSegments>=2` 表示「仅 TCP 分片」（字节不改，切点移到 SNI 之前）。
 - WireGuard 隧道以用户态 IP 栈运行：不创建内核网卡、不改系统路由表；TUN 的 UDP 流量经 `singtun` 的 UDP relay 走当前订阅节点。
 - TUN 数据面只做**域名嗅探重建**（fake-ip 反查失败时读首包嗅探 SNI），**绝不改写 ClientHello** —— TLS 转录哈希覆盖整个握手包，中途改字节会导致 bad record MAC；SNI 伪装只在 TLS 端点侧（MITM 出站重放）进行。

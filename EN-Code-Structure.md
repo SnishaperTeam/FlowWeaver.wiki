@@ -10,7 +10,7 @@ Repository layout for contributors and downstream developers. For conventions se
 |---|---|
 | Backend | Go 1.27+, Wails v3 bindings, module name `flowweaver` |
 | Frontend | React 19 + TypeScript + MUI + Vite, `@iconify/react` icons (Material Symbols / MDI, bundled offline) |
-| Core | Mihomo-derived core process (built with the `with_gvisor` tag; TUN depends on gVisor) |
+| Core | Mihomo-derived core process (built with the `with_gvisor` tag; TUN depends on gVisor); subscription-node dialing/latency tests reuse the mihomo `adapter` as a library |
 | Packaging | Windows MSIX (PFX-signed), 12-target cross-platform CLI matrix |
 
 ## Directory Layout
@@ -40,7 +40,7 @@ FlowWeaver/
 │   ├── tun_flow.go         #   TUN traffic feeding into the proxy server
 │   └── auto_routing.go     #   Auto-routing
 ├── pkg/                    # Standalone feature packages
-│   ├── subscription/       #   Clash subscription parsing (nodes/groups/rules)
+│   ├── subscription/       #   Clash subscription parsing (nodes/groups/rules); mihomo.go dials/UDP/tests via the mihomo library
 │   ├── singtun/            #   TUN NIC management (sing-tun integration, gVisor stack, UDP relay)
 │   ├── netiface/           #   Physical NIC detection and outbound binding
 │   ├── certmanager/        #   CA certificate generation and installation
@@ -77,7 +77,7 @@ App API (app/app_api.go)
 ```
 
 - Frontend state sync: the backend emits `app:state` / `app:state_changed` events via `emitFrontendState()`; the frontend subscribes and refreshes.
-- Subscription activation chain: `sub use` → subscription rules load through `rules_merge.go` and hide the built-in rules → node selections persist to the subscription store → `subscription_dialer.go` dials the selected node (TCP/UDP).
+- Subscription activation chain: `sub use` → subscription rules load through `rules_merge.go` and hide the built-in rules → node selections persist to the subscription store → `subscription_dialer.go` dials the selected node (TCP/UDP). Nodes carrying their raw Clash config go through `pkg/subscription/mihomo.go` via mihomo `adapter.ParseProxy` (protocol/transport support identical to the Clash core; node latency tests are the core's `URLTest`); nodes without raw config fall back to the hand-rolled dialers.
 - TLS fragmentation settings fall back across three levels: per-rule `frag` > global `fragment` section in `settings.json` > `tlsfrag.DefaultTLSRF*` presets; `NumRecords=1` with `NumSegments>=2` means TCP-only fragmentation (bytes untouched, cut point moved before the SNI).
 - WireGuard tunnels run on a userspace IP stack — no kernel NIC, no routing table changes; TUN UDP traffic goes through `singtun`'s UDP relay via the currently selected subscription node.
 - TUN data plane only **sniffs domains for routing rebuild** (reads the first packet for SNI when fake-ip reverse lookup fails) and **never rewrites the ClientHello** — the TLS transcript hash covers the entire handshake, and modifying bytes in transit causes bad record MAC errors. SNI masquerading happens only at the TLS endpoint (MITM outbound replay).
