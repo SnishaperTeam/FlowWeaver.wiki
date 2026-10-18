@@ -31,13 +31,12 @@ FlowWeaver/
 │   ├── core_api.go         #   核心内 RPC 服务（Ping/Shutdown 需 token 校验）
 │   ├── core_runtime.go     #   核心运行时装配（TUN、证书、规则、订阅）
 │   └── core_admin_*.go     #   管理员提权
-├── 引擎包 proxy/ 与 pkg/{subscription,singtun,netiface,certmanager,cfpool,
-│         dohresolver,rules,tlsfrag}/   # 已迁至 snishaper-core，本仓库不再包含
-├── pkg/                    # 本地功能包（仅保留两个）
-│   ├── sysproxy/           #   系统代理设置
+├── 引擎与共享能力包 proxy/ 与 {subscription,singtun,netiface,certmanager,
+│         cfpool,dohresolver,rules,tlsfrag,sysproxy,evolution}/   # 已迁至 snishaper-core
+├── pkg/                    # 本地功能包（两个）
+│   ├── sysproxy/           #   薄封装：委托 core 的 sysproxy.Manager
 │   └── platform/           #   平台适配（如 DNS 恢复）
 ├── internal/rulesguard/    # rules/config.json 数据守卫测试
-├── evolution/              # 规则进化测试：tester、规则生成器、结果分析
 ├── cli/                    # headless CLI（构建标签 headless）
 │   ├── main.go             #   入口 + 命令分发
 │   ├── catalog.go          #   命令目录（help 与 TUI 的单一事实来源）
@@ -74,12 +73,13 @@ App API (app/app_api.go)
 
 ## snishaper-core 依赖
 
-代理引擎自 `github.com/SnishaperTeam/snishaper-core` 引入（`go.mod` 固定 v0.3.1，**无 `replace`**），不再 fork 到本仓库：
+代理引擎自 `github.com/SnishaperTeam/snishaper-core` 引入（`go.mod` 固定 v0.4.0，**无 `replace`**），不再 fork 到本仓库：
 
-- 本仓库直接导入：`proxy`、`certmanager`、`cfpool`、`dohresolver`、`netiface`、`singtun`、`subscription`、`config`、`log`
+- 本仓库直接导入：`proxy`、`certmanager`、`cfpool`、`dohresolver`、`netiface`、`singtun`、`subscription`、`sysproxy`、`evolution`、`config`、`log`
 - 另有 `tlsfrag`（core 的 `proxy/proxy.go`、`proxy/tls_fragment.go`）与 `gfwlist`（core 的 `proxy/auto_routing.go`）在 core 内部使用，本仓库不直接导入
+- `pkg/sysproxy` 仅为薄封装：持有单个 core `sysproxy.Manager` 实例并转发原有包级函数，调用点不变。core 的 `Manager` 按实例持有原始代理快照与状态缓存，sudo 场景经 `sysproxy.WithRunAsUser` 注入原用户
 - 产品差异通过注入而非分叉：`config.Brand{Name: core.ProductName}`（`core.ProductName = "FlowWeaver"`）、`proxy.WithProductName(core.ProductName)`，以及两个 `subscription.NewStore` 调用点的 `subscription.WithProductName(core.ProductName)`
-- 订阅下载的 User-Agent 由 core 依 `config.Brand` 拼成（`clash-verge/v2.0 <产品名>`）。core v0.3.0 及更早把 `FlowWeaver` 写死、且把每次 SNI 嗅探按 info 级打印，故本仓库要求 `^v0.3.1`
+- 订阅下载的 User-Agent 由 core 依 `config.Brand` 拼成（`clash-verge/v2.0 <产品名>`）。core v0.3.0 及更早把 `FlowWeaver` 写死、且把每次 SNI 嗅探按 info 级打印；自 v0.4.0 起 `sysproxy` 与 `evolution` 也收进库中（此前两个仓库各存一份逐字节相同的副本），故本仓库要求 `^v0.4.0`
 - `netiface` 为按实例使用：`netiface.NewSelector()` 创建、`(*netiface.Selector).Invalidate()` 在 TUN 启停后刷新，取代旧的包级 `netiface.InvalidateCache()`
 
 ## 构建与测试

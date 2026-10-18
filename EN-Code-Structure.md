@@ -31,13 +31,12 @@ FlowWeaver/
 │   ├── core_api.go         #   In-core RPC service (Ping/Shutdown require token match)
 │   ├── core_runtime.go     #   Core runtime assembly (TUN, certificates, rules, subscription)
 │   └── core_admin_*.go     #   Admin elevation
-├── engine packages proxy/ and pkg/{subscription,singtun,netiface,certmanager,
-│         cfpool,dohresolver,rules,tlsfrag}/   # Moved to snishaper-core; no longer in this repo
-├── pkg/                    # Local feature packages (only two left)
-│   ├── sysproxy/           #   System proxy settings
+├── engine and shared feature packages proxy/ and {subscription,singtun,netiface,
+│         certmanager,cfpool,dohresolver,rules,tlsfrag,sysproxy,evolution}/   # Moved to snishaper-core
+├── pkg/                    # Local feature packages (two)
+│   ├── sysproxy/           #   Thin facade over core's sysproxy.Manager
 │   └── platform/           #   Platform adapters (e.g. DNS restore)
 ├── internal/rulesguard/    # Data-guard tests for rules/config.json
-├── evolution/              # Rule evolution testing: tester, rule generator, result analysis
 ├── cli/                    # Headless CLI (build tag: headless)
 │   ├── main.go             #   Entry + command dispatch
 │   ├── catalog.go          #   Command catalog (single source of truth for help and TUI)
@@ -74,12 +73,13 @@ App API (app/app_api.go)
 
 ## snishaper-core Dependency
 
-The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to v0.3.1 in `go.mod`, **no `replace`**) instead of being forked into this repo:
+The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to v0.4.0 in `go.mod`, **no `replace`**) instead of being forked into this repo:
 
-- Imported directly here: `proxy`, `certmanager`, `cfpool`, `dohresolver`, `netiface`, `singtun`, `subscription`, `config`, `log`
+- Imported directly here: `proxy`, `certmanager`, `cfpool`, `dohresolver`, `netiface`, `singtun`, `subscription`, `sysproxy`, `evolution`, `config`, `log`
 - `tlsfrag` (core's `proxy/proxy.go`, `proxy/tls_fragment.go`) and `gfwlist` (core's `proxy/auto_routing.go`) are used inside core and are not imported here
+- `pkg/sysproxy` is only a thin facade: it holds one core `sysproxy.Manager` and forwards the original package-level helpers, so call sites are unchanged. Core's `Manager` keeps the original proxy snapshot and status cache per instance, and the sudo user is injected through `sysproxy.WithRunAsUser`
 - Product differences are injected rather than forked: `config.Brand{Name: core.ProductName}` (`core.ProductName = "FlowWeaver"`), `proxy.WithProductName(core.ProductName)`, and `subscription.WithProductName(core.ProductName)` at both `subscription.NewStore` call sites
-- Core builds the subscription download User-Agent from `config.Brand` (`clash-verge/v2.0 <product>`). Core v0.3.0 and earlier hardcoded `FlowWeaver` there and logged every sniffed SNI at info level, so this repo requires `^v0.3.1`
+- Core builds the subscription download User-Agent from `config.Brand` (`clash-verge/v2.0 <product>`). Core v0.3.0 and earlier hardcoded `FlowWeaver` there and logged every sniffed SNI at info level; since v0.4.0 `sysproxy` and `evolution` also live in the library (each app used to carry a byte-identical copy), so this repo requires `^v0.4.0`
 - `netiface` is per-instance: create with `netiface.NewSelector()` and refresh with `(*netiface.Selector).Invalidate()` after TUN start/stop, replacing the old package-global `netiface.InvalidateCache()`
 
 ## Build and Test
