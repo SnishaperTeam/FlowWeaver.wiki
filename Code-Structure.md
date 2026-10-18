@@ -31,23 +31,12 @@ FlowWeaver/
 │   ├── core_api.go         #   核心内 RPC 服务（Ping/Shutdown 需 token 校验）
 │   ├── core_runtime.go     #   核心运行时装配（TUN、证书、规则、订阅）
 │   └── core_admin_*.go     #   管理员提权
-├── proxy/                  # 代理服务器核心逻辑
-│   ├── proxy.go            #   HTTP + SOCKS5 混合端口服务
-│   ├── mitm.go             #   MITM：本地终止 TLS、SNI 伪装/ECH 出站重放
-│   ├── dialer.go           #   多协议出站拨号（ss/vmess/vless/trojan/tuic/hy2/wireguard/socks5/http）
-│   ├── subscription_dialer.go  # 订阅节点拨号与 UDP 中继
-│   ├── rules_merge.go      #   订阅规则与内置规则合并
-│   ├── tun_flow.go         #   TUN 流量接入代理服务器
-│   └── auto_routing.go     #   自动路由
-├── pkg/                    # 独立功能包
-│   ├── subscription/       #   Clash 订阅解析（节点/代理组/规则）；mihomo.go 经 mihomo 库拨号/UDP/测速
-│   ├── singtun/            #   TUN 网卡管理（sing-tun 集成，gVisor 栈，UDP relay）
-│   ├── netiface/           #   物理网卡探测与出站绑定
-│   ├── certmanager/        #   CA 证书生成与安装
-│   ├── cfpool/             #   Cloudflare IP 优选池
-│   ├── dohresolver/        #   DoH 解析器（多节点故障转移）
-│   ├── rules/gfwlist.go    #   GFWList 后缀匹配（仅本地缓存）
-│   └── tlsfrag/            #   TLS-RF 分片实现（记录段数/分段数/间隔等可配置）
+├── 引擎包 proxy/ 与 pkg/{subscription,singtun,netiface,certmanager,cfpool,
+│         dohresolver,rules,tlsfrag}/   # 已迁至 snishaper-core，本仓库不再包含
+├── pkg/                    # 本地功能包（仅保留两个）
+│   ├── sysproxy/           #   系统代理设置
+│   └── platform/           #   平台适配（如 DNS 恢复）
+├── internal/rulesguard/    # rules/config.json 数据守卫测试
 ├── evolution/              # 规则进化测试：tester、规则生成器、结果分析
 ├── cli/                    # headless CLI（构建标签 headless）
 │   ├── main.go             #   入口 + 命令分发
@@ -70,23 +59,34 @@ FlowWeaver/
    ▼
 App API (app/app_api.go)
    │
-   ├──► pkg/subscription  Clash 订阅解析 → 节点/代理组/规则
-   ├──► proxy/            代理服务器（模式分发、多协议拨号、订阅 UDP 中继）
-   ├──► core/             核心进程（TUN、gVisor 栈、自动路由、DNS 劫持）
-   └──► pkg/              证书 / DoH / CF 优选池 / GFWList
+   ├──► snishaper-core/subscription  Clash 订阅解析 → 节点/代理组/规则
+   ├──► snishaper-core/proxy          代理服务器（模式分发、多协议拨号、订阅 UDP 中继）
+   ├──► core/                         核心进程（TUN、gVisor 栈、自动路由、DNS 劫持）
+   └──► snishaper-core/{certmanager,dohresolver,cfpool,gfwlist}  证书 / DoH / CF 优选池 / GFWList
 ```
 
 - 前端状态同步：后端通过 `emitFrontendState()` 发出 `app:state` / `app:state_changed` 事件，前端订阅后刷新 UI。
-- 订阅生效链路：`sub use` → 订阅规则经 `rules_merge.go` 合并加载并隐藏内置规则 → 节点选择写入订阅存储 → `subscription_dialer.go` 按选中节点拨号（TCP/UDP）。带原始 Clash 配置的节点优先经 `pkg/subscription/mihomo.go` 走 mihomo `adapter.ParseProxy`（协议/传输支持与 Clash 内核完全一致，节点测速即内核 `URLTest`），无原始配置的节点回落自研拨号器。
+- 订阅生效链路：`sub use` → 订阅规则经 core 的 `proxy/rules_merge.go` 合并加载并隐藏内置规则 → 节点选择写入订阅存储 → core 的 `proxy/subscription_dialer.go` 按选中节点拨号（TCP/UDP）。带原始 Clash 配置的节点优先经 core 的 `subscription/mihomo.go` 走 mihomo `adapter.ParseProxy`（协议/传输支持与 Clash 内核完全一致，节点测速即内核 `URLTest`），无原始配置的节点回落自研拨号器。
 - TLS 分片参数三级回落：规则级 `frag` > 全局 `settings.json` 的 `fragment` 段 > `tlsfrag.DefaultTLSRF*` 预设；`NumRecords=1` 且 `NumSegments>=2` 表示「仅 TCP 分片」（字节不改，切点移到 SNI 之前）。
 - WireGuard 隧道以用户态 IP 栈运行：不创建内核网卡、不改系统路由表；TUN 的 UDP 流量经 `singtun` 的 UDP relay 走当前订阅节点。
 - TUN 数据面只做**域名嗅探重建**（fake-ip 反查失败时读首包嗅探 SNI），**绝不改写 ClientHello** —— TLS 转录哈希覆盖整个握手包，中途改字节会导致 bad record MAC；SNI 伪装只在 TLS 端点侧（MITM 出站重放）进行。
 - 核心进程 RPC 隔离：核心与客户端之间用一次性 token 鉴权（`Ping`/`Shutdown` 均需校验），避免重叠实例误杀新核心。
 
+## snishaper-core 依赖
+
+代理引擎自 `github.com/SnishaperTeam/snishaper-core` 引入（`go.mod` 固定 v0.3.0，**无 `replace`**），不再 fork 到本仓库：
+
+- 本仓库直接导入：`proxy`、`certmanager`、`cfpool`、`dohresolver`、`netiface`、`singtun`、`subscription`、`config`、`log`
+- 另有 `tlsfrag`（core 的 `proxy/proxy.go`、`proxy/tls_fragment.go`）与 `gfwlist`（core 的 `proxy/auto_routing.go`）在 core 内部使用，本仓库不直接导入
+- 产品差异通过注入而非分叉：`config.Brand{Name: core.ProductName}`（`core.ProductName = "FlowWeaver"`）与 `proxy.WithProductName(core.ProductName)`
+- `netiface` 为按实例使用：`netiface.NewSelector()` 创建、`(*netiface.Selector).Invalidate()` 在 TUN 启停后刷新，取代旧的包级 `netiface.InvalidateCache()`
+
 ## 构建与测试
 
 - 全量构建：`.\build_windows.ps1 -Build all -Silent`（Linux/macOS 用 `./build.sh`；12 目标矩阵见 build.md）
 - Go 编译检查：`go build -tags with_gvisor ./...`
+- Go 测试：`go test -tags with_gvisor ./...`（`flowweaver/app`、`flowweaver/common`、`flowweaver/core`、`flowweaver/internal/rulesguard`）
+- Go 静态检查：`go vet -tags with_gvisor ./...`
 - 前端类型检查（权威）：`cd frontend && ./node_modules/.bin/tsc --noEmit`
 - headless CLI：见 [CLI 命令参考](CLI-Reference) 的自建章节
 

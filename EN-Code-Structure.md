@@ -31,23 +31,12 @@ FlowWeaver/
 │   ├── core_api.go         #   In-core RPC service (Ping/Shutdown require token match)
 │   ├── core_runtime.go     #   Core runtime assembly (TUN, certificates, rules, subscription)
 │   └── core_admin_*.go     #   Admin elevation
-├── proxy/                  # Proxy server core logic
-│   ├── proxy.go            #   HTTP + SOCKS5 mixed-port server
-│   ├── mitm.go             #   MITM: local TLS termination, SNI-fake/ECH outbound replay
-│   ├── dialer.go           #   Multi-protocol outbound dialer (ss/vmess/vless/trojan/tuic/hy2/wireguard/socks5/http)
-│   ├── subscription_dialer.go  # Subscription-node dialing and UDP relay
-│   ├── rules_merge.go      #   Merging subscription rules with built-in rules
-│   ├── tun_flow.go         #   TUN traffic feeding into the proxy server
-│   └── auto_routing.go     #   Auto-routing
-├── pkg/                    # Standalone feature packages
-│   ├── subscription/       #   Clash subscription parsing (nodes/groups/rules); mihomo.go dials/UDP/tests via the mihomo library
-│   ├── singtun/            #   TUN NIC management (sing-tun integration, gVisor stack, UDP relay)
-│   ├── netiface/           #   Physical NIC detection and outbound binding
-│   ├── certmanager/        #   CA certificate generation and installation
-│   ├── cfpool/             #   Cloudflare IP pool
-│   ├── dohresolver/        #   DoH resolver (multi-node failover)
-│   ├── rules/gfwlist.go    #   GFWList suffix matching (local cache only)
-│   └── tlsfrag/            #   TLS-RF fragmentation implementation (records/segments/interval configurable)
+├── engine packages proxy/ and pkg/{subscription,singtun,netiface,certmanager,
+│         cfpool,dohresolver,rules,tlsfrag}/   # Moved to snishaper-core; no longer in this repo
+├── pkg/                    # Local feature packages (only two left)
+│   ├── sysproxy/           #   System proxy settings
+│   └── platform/           #   Platform adapters (e.g. DNS restore)
+├── internal/rulesguard/    # Data-guard tests for rules/config.json
 ├── evolution/              # Rule evolution testing: tester, rule generator, result analysis
 ├── cli/                    # Headless CLI (build tag: headless)
 │   ├── main.go             #   Entry + command dispatch
@@ -70,23 +59,34 @@ Frontend (React HashRouter)
    ▼
 App API (app/app_api.go)
    │
-   ├──► pkg/subscription  Clash subscription parsing → nodes/groups/rules
-   ├──► proxy/            Proxy server (mode dispatch, multi-protocol dialing, subscription UDP relay)
-   ├──► core/             Core process (TUN, gVisor stack, auto-routing, DNS hijack)
-   └──► pkg/              Certificates / DoH / CF IP pool / GFWList
+   ├──► snishaper-core/subscription  Clash subscription parsing → nodes/groups/rules
+   ├──► snishaper-core/proxy          Proxy server (mode dispatch, multi-protocol dialing, subscription UDP relay)
+   ├──► core/                         Core process (TUN, gVisor stack, auto-routing, DNS hijack)
+   └──► snishaper-core/{certmanager,dohresolver,cfpool,gfwlist}  Certificates / DoH / CF IP pool / GFWList
 ```
 
 - Frontend state sync: the backend emits `app:state` / `app:state_changed` events via `emitFrontendState()`; the frontend subscribes and refreshes.
-- Subscription activation chain: `sub use` → subscription rules load through `rules_merge.go` and hide the built-in rules → node selections persist to the subscription store → `subscription_dialer.go` dials the selected node (TCP/UDP). Nodes carrying their raw Clash config go through `pkg/subscription/mihomo.go` via mihomo `adapter.ParseProxy` (protocol/transport support identical to the Clash core; node latency tests are the core's `URLTest`); nodes without raw config fall back to the hand-rolled dialers.
+- Subscription activation chain: `sub use` → subscription rules load through the core's `proxy/rules_merge.go` and hide the built-in rules → node selections persist to the subscription store → the core's `proxy/subscription_dialer.go` dials the selected node (TCP/UDP). Nodes carrying their raw Clash config go through the core's `subscription/mihomo.go` via mihomo `adapter.ParseProxy` (protocol/transport support identical to the Clash core; node latency tests are the core's `URLTest`); nodes without raw config fall back to the hand-rolled dialers.
 - TLS fragmentation settings fall back across three levels: per-rule `frag` > global `fragment` section in `settings.json` > `tlsfrag.DefaultTLSRF*` presets; `NumRecords=1` with `NumSegments>=2` means TCP-only fragmentation (bytes untouched, cut point moved before the SNI).
 - WireGuard tunnels run on a userspace IP stack — no kernel NIC, no routing table changes; TUN UDP traffic goes through `singtun`'s UDP relay via the currently selected subscription node.
 - TUN data plane only **sniffs domains for routing rebuild** (reads the first packet for SNI when fake-ip reverse lookup fails) and **never rewrites the ClientHello** — the TLS transcript hash covers the entire handshake, and modifying bytes in transit causes bad record MAC errors. SNI masquerading happens only at the TLS endpoint (MITM outbound replay).
 - Core RPC isolation: the core and its client authenticate with a one-shot token (`Ping`/`Shutdown` both verify it), so overlapping instances cannot kill a freshly started core.
 
+## snishaper-core Dependency
+
+The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to v0.3.0 in `go.mod`, **no `replace`**) instead of being forked into this repo:
+
+- Imported directly here: `proxy`, `certmanager`, `cfpool`, `dohresolver`, `netiface`, `singtun`, `subscription`, `config`, `log`
+- `tlsfrag` (core's `proxy/proxy.go`, `proxy/tls_fragment.go`) and `gfwlist` (core's `proxy/auto_routing.go`) are used inside core and are not imported here
+- Product differences are injected rather than forked: `config.Brand{Name: core.ProductName}` (`core.ProductName = "FlowWeaver"`) and `proxy.WithProductName(core.ProductName)`
+- `netiface` is per-instance: create with `netiface.NewSelector()` and refresh with `(*netiface.Selector).Invalidate()` after TUN start/stop, replacing the old package-global `netiface.InvalidateCache()`
+
 ## Build and Test
 
 - Full build: `.\build_windows.ps1 -Build all -Silent` (Linux/macOS: `./build.sh`; 12-target matrix in build.md)
 - Go build check: `go build -tags with_gvisor ./...`
+- Go tests: `go test -tags with_gvisor ./...` (`flowweaver/app`, `flowweaver/common`, `flowweaver/core`, `flowweaver/internal/rulesguard`)
+- Go static check: `go vet -tags with_gvisor ./...`
 - Frontend type check (authoritative): `cd frontend && ./node_modules/.bin/tsc --noEmit`
 - Headless CLI: see the build section of the [CLI Reference](EN-CLI-Reference)
 
