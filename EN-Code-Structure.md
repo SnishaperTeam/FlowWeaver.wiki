@@ -74,16 +74,17 @@ App API (app/app_api.go)
 
 ## snishaper-core Dependency
 
-The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to v0.3.0 in `go.mod`, **no `replace`**) instead of being forked into this repo:
+The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to v0.3.1 in `go.mod`, **no `replace`**) instead of being forked into this repo:
 
 - Imported directly here: `proxy`, `certmanager`, `cfpool`, `dohresolver`, `netiface`, `singtun`, `subscription`, `config`, `log`
 - `tlsfrag` (core's `proxy/proxy.go`, `proxy/tls_fragment.go`) and `gfwlist` (core's `proxy/auto_routing.go`) are used inside core and are not imported here
-- Product differences are injected rather than forked: `config.Brand{Name: core.ProductName}` (`core.ProductName = "FlowWeaver"`) and `proxy.WithProductName(core.ProductName)`
+- Product differences are injected rather than forked: `config.Brand{Name: core.ProductName}` (`core.ProductName = "FlowWeaver"`), `proxy.WithProductName(core.ProductName)`, and `subscription.WithProductName(core.ProductName)` at both `subscription.NewStore` call sites
+- Core builds the subscription download User-Agent from `config.Brand` (`clash-verge/v2.0 <product>`). Core v0.3.0 and earlier hardcoded `FlowWeaver` there and logged every sniffed SNI at info level, so this repo requires `^v0.3.1`
 - `netiface` is per-instance: create with `netiface.NewSelector()` and refresh with `(*netiface.Selector).Invalidate()` after TUN start/stop, replacing the old package-global `netiface.InvalidateCache()`
 
 ## Build and Test
 
-- Full build: `.\build_windows.ps1 -Build all -Silent` (Linux/macOS: `./build.sh`; 12-target matrix in build.md)
+- Full build: `.\build_windows.ps1 -All -Silent` (per-platform: `-Platform windows -Arch x64 -Type cli,gui`; backend/frontend only: the 3-tuple `-Build windows,gui,backend`, where the scope is the third element — `-Build backend` alone is invalid. Linux/macOS: `./build.sh`; 12-target matrix in build.md)
 - Go build check: `go build -tags with_gvisor ./...`
 - Go tests: `go test -tags with_gvisor ./...` (`flowweaver/app`, `flowweaver/common`, `flowweaver/core`, `flowweaver/internal/rulesguard`)
 - Go static check: `go vet -tags with_gvisor ./...`

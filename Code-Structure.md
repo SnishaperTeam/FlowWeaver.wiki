@@ -74,16 +74,17 @@ App API (app/app_api.go)
 
 ## snishaper-core 依赖
 
-代理引擎自 `github.com/SnishaperTeam/snishaper-core` 引入（`go.mod` 固定 v0.3.0，**无 `replace`**），不再 fork 到本仓库：
+代理引擎自 `github.com/SnishaperTeam/snishaper-core` 引入（`go.mod` 固定 v0.3.1，**无 `replace`**），不再 fork 到本仓库：
 
 - 本仓库直接导入：`proxy`、`certmanager`、`cfpool`、`dohresolver`、`netiface`、`singtun`、`subscription`、`config`、`log`
 - 另有 `tlsfrag`（core 的 `proxy/proxy.go`、`proxy/tls_fragment.go`）与 `gfwlist`（core 的 `proxy/auto_routing.go`）在 core 内部使用，本仓库不直接导入
-- 产品差异通过注入而非分叉：`config.Brand{Name: core.ProductName}`（`core.ProductName = "FlowWeaver"`）与 `proxy.WithProductName(core.ProductName)`
+- 产品差异通过注入而非分叉：`config.Brand{Name: core.ProductName}`（`core.ProductName = "FlowWeaver"`）、`proxy.WithProductName(core.ProductName)`，以及两个 `subscription.NewStore` 调用点的 `subscription.WithProductName(core.ProductName)`
+- 订阅下载的 User-Agent 由 core 依 `config.Brand` 拼成（`clash-verge/v2.0 <产品名>`）。core v0.3.0 及更早把 `FlowWeaver` 写死、且把每次 SNI 嗅探按 info 级打印，故本仓库要求 `^v0.3.1`
 - `netiface` 为按实例使用：`netiface.NewSelector()` 创建、`(*netiface.Selector).Invalidate()` 在 TUN 启停后刷新，取代旧的包级 `netiface.InvalidateCache()`
 
 ## 构建与测试
 
-- 全量构建：`.\build_windows.ps1 -Build all -Silent`（Linux/macOS 用 `./build.sh`；12 目标矩阵见 build.md）
+- 全量构建：`.\build_windows.ps1 -All -Silent`（指定平台/架构用 `-Platform windows -Arch x64 -Type cli,gui`；仅后端/前端用三元组 `-Build windows,gui,backend`，scope 是第三项，`-Build backend` 非法。Linux/macOS 用 `./build.sh`；12 目标矩阵见 build.md）
 - Go 编译检查：`go build -tags with_gvisor ./...`
 - Go 测试：`go test -tags with_gvisor ./...`（`flowweaver/app`、`flowweaver/common`、`flowweaver/core`、`flowweaver/internal/rulesguard`）
 - Go 静态检查：`go vet -tags with_gvisor ./...`
