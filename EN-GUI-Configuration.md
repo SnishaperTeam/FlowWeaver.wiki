@@ -50,11 +50,12 @@ Assign a specific DNS resolution mode per rule:
 - Once finished (or skipped), a flag is written to the registry at `HKCU\Software\FlowWeaver` (`tutorial_done`), so the tutorial does not reappear after an app update.
 - To replay it later: **Settings → General → Getting Started → Replay Tutorial**. For advanced topics, keep reading this Wiki.
 
-### 9. Layered Rules & Update Protection (v0.6.0+)
+### 9. Layered Rules & Update Protection (v0.7.0+)
 
-Rules live in two layers; a rules update ("Check for Updates") replaces only the upstream layer and never loses your local changes:
-- `rules/config.json`: the **upstream layer**, replaced wholesale by rules updates.
-- `rules/config.user.json`: the **user layer** (created at runtime), storing your edits, additions and deletions; updates never touch it, and it wins on conflict with the upstream layer.
+Rules live in two files; a rules update ("Check for Updates") replaces only the upstream backup and never loses your local changes:
+- `rules/config.json`: the **effective state** (hand-editable working file) — GUI edits and hand edits alike are stored here.
+- `rules/config.upstream.json`: the **upstream backup** (created at runtime), replaced wholesale by rules updates.
+- The diff between the two is your local change set; updates re-apply it on top of the new upstream, and your local version wins on conflict.
 
 On the Rules page:
 - **"Modified" badge**: the rule comes from upstream, but you changed its parameters locally.
@@ -64,4 +65,4 @@ On the Rules page:
 ---
 
 > [!NOTE]
-> After GUI operations, make sure to click "Save Config" — changes take effect immediately without restarting. All GUI changes are written to the configuration files automatically (rule edits go to the user layer, so a rules update never overwrites them).
+> After GUI operations, make sure to click "Save Config" — changes take effect immediately without restarting. All GUI changes are written to the configuration files automatically (rule edits go to the effective rules file `rules/config.json`, so a rules update never overwrites them).

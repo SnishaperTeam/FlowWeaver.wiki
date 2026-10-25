@@ -45,8 +45,8 @@ FlowWeaver/
 │                           #   Dashboard, Subscription, Proxies, Rules, Routing,
 │                           #   DNS, Evolution, Logs, Settings, About, Welcome
 ├── common/                 # Cross-platform helpers (open file/URL, paths, crash logs)
-├── rules/config.json       # Site-group rules (upstream layer); "Check for Updates" replaces it wholesale
-├── rules/config.user.json  # User layer (created at runtime, gitignored): local edits/additions/deletions; never touched by updates, wins on conflict
+├── rules/config.json       # Site-group rules (effective state): hand-editable, local edits survive updates
+├── rules/config.upstream.json # Upstream backup (created at runtime, gitignored): replaced wholesale by rule updates; "Revert to default" restores from here
 ├── config/settings.json    # App settings: ports, TUN (stack/adapter name), theme & appearance mode, TLS fragmentation, Cloudflare IPs, etc.
 └── Platform.md / build.md  # Platform support and build matrix docs
 ```
@@ -74,7 +74,7 @@ App API (app/app_api.go)
 
 ## snishaper-core Dependency
 
-The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to v0.6.0 in `go.mod`, **no `replace`**) instead of being forked into this repo:
+The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to v0.7.0 in `go.mod`, **no `replace`**) instead of being forked into this repo:
 
 - Imported directly here: `proxy`, `certmanager`, `cfpool`, `dohresolver`, `netiface`, `singtun`, `subscription`, `sysproxy`, `evolution`, `config`, `log`
 - `tlsfrag` (core's `proxy/proxy.go`, `proxy/tls_fragment.go`) and `gfwlist` (core's `proxy/auto_routing.go`) are used inside core and are not imported here
@@ -82,7 +82,7 @@ The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to
 - Product differences are injected rather than forked: `config.Brand{Name: core.ProductName}` (`core.ProductName = "FlowWeaver"`), `proxy.WithProductName(core.ProductName)`, and `subscription.WithProductName(core.ProductName)` at both `subscription.NewStore` call sites
 - Core builds the subscription download User-Agent from `config.Brand` (`clash-verge/v2.0 <product>`). Core v0.3.0 and earlier hardcoded `FlowWeaver` there and logged every sniffed SNI at info level; since v0.4.0 `sysproxy` and `evolution` also live in the library (each app used to carry a byte-identical copy), so this repo requires `^v0.4.0`
 - `netiface` is per-instance: create with `netiface.NewSelector()` and refresh with `(*netiface.Selector).Invalidate()` after TUN start/stop, replacing the old package-global `netiface.InvalidateCache()`
-- Since core v0.6.0 rules are split into an upstream/user layer: `rules/config.json` is the upstream layer (replaced wholesale by rule updates), local edits go to `rules/config.user.json` (never touched by updates, wins on conflict); layer info and reverting go through the core's `GetRulesLayerInfo` / `Revert*ToUpstream` APIs
+- Since core v0.7.0 rules live in two files: `rules/config.json` is the hand-editable effective state and `rules/config.upstream.json` the pristine upstream backup (replaced wholesale on rule updates); the user diff is derived on demand from the two; layer info and reverting go through the core's `GetRulesLayerInfo` / `Revert*ToUpstream` APIs
 
 ## Build and Test
 

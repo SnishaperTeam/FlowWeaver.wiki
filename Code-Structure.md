@@ -45,8 +45,8 @@ FlowWeaver/
 │                           #   Dashboard、Subscription、Proxies、Rules、Routing、
 │                           #   DNS、Evolution、Logs、Settings、About、Welcome
 ├── common/                 # 跨平台工具（打开文件/URL、路径、崩溃日志）
-├── rules/config.json       # 站点组规则（上游层）：「检查更新」整体替换
-├── rules/config.user.json  # 用户层（运行时生成，gitignored）：本地修改/新增/删除记录，更新不触碰，冲突时优先
+├── rules/config.json       # 站点组规则（有效状态）：可直接手编，更新时自动保留本地修改
+├── rules/config.upstream.json # 上游备份（运行时生成，gitignored）：规则更新整体替换；「恢复默认」从这里取回
 ├── config/settings.json    # 应用设置：端口、TUN（栈/网卡名）、主题与外观模式、TLS 分片、Cloudflare IP 等
 └── Platform.md / build.md  # 平台支持与构建矩阵文档
 ```
@@ -74,7 +74,7 @@ App API (app/app_api.go)
 
 ## snishaper-core 依赖
 
-代理引擎自 `github.com/SnishaperTeam/snishaper-core` 引入（`go.mod` 固定 v0.6.0，**无 `replace`**），不再 fork 到本仓库：
+代理引擎自 `github.com/SnishaperTeam/snishaper-core` 引入（`go.mod` 固定 v0.7.0，**无 `replace`**），不再 fork 到本仓库：
 
 - 本仓库直接导入：`proxy`、`certmanager`、`cfpool`、`dohresolver`、`netiface`、`singtun`、`subscription`、`sysproxy`、`evolution`、`config`、`log`
 - 另有 `tlsfrag`（core 的 `proxy/proxy.go`、`proxy/tls_fragment.go`）与 `gfwlist`（core 的 `proxy/auto_routing.go`）在 core 内部使用，本仓库不直接导入
@@ -82,7 +82,7 @@ App API (app/app_api.go)
 - 产品差异通过注入而非分叉：`config.Brand{Name: core.ProductName}`（`core.ProductName = "FlowWeaver"`）、`proxy.WithProductName(core.ProductName)`，以及两个 `subscription.NewStore` 调用点的 `subscription.WithProductName(core.ProductName)`
 - 订阅下载的 User-Agent 由 core 依 `config.Brand` 拼成（`clash-verge/v2.0 <产品名>`）。core v0.3.0 及更早把 `FlowWeaver` 写死、且把每次 SNI 嗅探按 info 级打印；自 v0.4.0 起 `sysproxy` 与 `evolution` 也收进库中（此前两个仓库各存一份逐字节相同的副本），故本仓库要求 `^v0.4.0`
 - `netiface` 为按实例使用：`netiface.NewSelector()` 创建、`(*netiface.Selector).Invalidate()` 在 TUN 启停后刷新，取代旧的包级 `netiface.InvalidateCache()`
-- 自 core v0.6.0 起规则分上游/用户两层：`rules/config.json` 为上游层（规则更新整体替换），本地改动写入 `rules/config.user.json`（更新不触碰、冲突时优先）；层信息与恢复经 core 的 `GetRulesLayerInfo` / `Revert*ToUpstream` API
+- 自 core v0.7.0 起规则分有效状态/上游备份两个文件：`rules/config.json` 为可直接手编的有效状态，`rules/config.upstream.json` 为原样上游备份（规则更新整体替换）；用户差量不落盘，按需由两者求差得出；层信息与恢复经 core 的 `GetRulesLayerInfo` / `Revert*ToUpstream` API
 
 ## 构建与测试
 
