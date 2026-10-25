@@ -50,7 +50,18 @@ Assign a specific DNS resolution mode per rule:
 - Once finished (or skipped), a flag is written to the registry at `HKCU\Software\FlowWeaver` (`tutorial_done`), so the tutorial does not reappear after an app update.
 - To replay it later: **Settings → General → Getting Started → Replay Tutorial**. For advanced topics, keep reading this Wiki.
 
+### 9. Layered Rules & Update Protection (v0.6.0+)
+
+Rules live in two layers; a rules update ("Check for Updates") replaces only the upstream layer and never loses your local changes:
+- `rules/config.json`: the **upstream layer**, replaced wholesale by rules updates.
+- `rules/config.user.json`: the **user layer** (created at runtime), storing your edits, additions and deletions; updates never touch it, and it wins on conflict with the upstream layer.
+
+On the Rules page:
+- **"Modified" badge**: the rule comes from upstream, but you changed its parameters locally.
+- **"Custom" badge**: the rule was created manually by you.
+- **Revert to default**: rules with the "Modified" badge offer a history-icon action; after confirmation it discards your local changes and restores the upstream default.
+
 ---
 
 > [!NOTE]
-> After GUI operations, make sure to click "Save Config" — changes take effect immediately without restarting. All GUI changes are written to the configuration files automatically.
+> After GUI operations, make sure to click "Save Config" — changes take effect immediately without restarting. All GUI changes are written to the configuration files automatically (rule edits go to the user layer, so a rules update never overwrites them).
