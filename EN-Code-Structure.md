@@ -23,6 +23,8 @@ FlowWeaver/
 │   ├── app_subscription.go #   Subscription APIs (import/switch/node selection) + node/service latency probes
 │   ├── app_fragment.go     #   TLS fragmentation config API (get/set/reset)
 │   ├── app_system.go       #   System proxy toggle (registry writes)
+│   ├── app_profiles.go     #   Configuration profiles: named snapshots (list/create/rename/duplicate/switch/import/export)
+│   ├── app_recovery.go     #   Startup recovery of a leftover system proxy (crash safety)
 │   ├── autostart_*.go      #   Autostart (Windows: Task Scheduler)
 │   ├── app_tray*.go        #   Tray: build, session watch, reshow
 │   └── app_update*.go      #   Version check, download and self-update install
@@ -41,9 +43,10 @@ FlowWeaver/
 │   ├── main.go             #   Entry + command dispatch
 │   ├── catalog.go          #   Command catalog (single source of truth for help and TUI)
 │   └── tui.go              #   Interactive panel
-├── frontend/src/           # React SPA, 11 pages
+├── frontend/src/           # React SPA, 13 pages
 │                           #   Dashboard, Subscription, Proxies, Rules, Routing,
-│                           #   DNS, Evolution, Logs, Settings, About, Welcome
+│                           #   DNS, Evolution, Logs, Connections, Profiles,
+│                           #   Settings, About, Welcome
 ├── common/                 # Cross-platform helpers (open file/URL, paths, crash logs)
 ├── rules/config.json       # Site-group rules (effective state): hand-editable, local edits survive updates
 ├── rules/config.upstream.json # Upstream backup (created at runtime, gitignored): replaced wholesale by rule updates; "Revert to default" restores from here

@@ -23,6 +23,8 @@ FlowWeaver/
 │   ├── app_subscription.go #   订阅管理 API（导入/切换/节点选择）+ 节点与服务延迟探测
 │   ├── app_fragment.go     #   TLS 分片参数 API（读取/设置/重置）
 │   ├── app_system.go       #   系统代理开关（注册表写入）
+│   ├── app_profiles.go     #   配置文件：命名快照（列表/创建/重命名/复制/切换/导入/导出）
+│   ├── app_recovery.go     #   启动时恢复上次异常退出遗留的系统代理（崩溃安全）
 │   ├── autostart_*.go      #   开机自启（Windows: 任务计划程序）
 │   ├── app_tray*.go        #   托盘：构建、会话监听、reshow
 │   └── app_update*.go      #   版本检查、下载与自更新安装
@@ -41,9 +43,10 @@ FlowWeaver/
 │   ├── main.go             #   入口 + 命令分发
 │   ├── catalog.go          #   命令目录（help 与 TUI 的单一事实来源）
 │   └── tui.go              #   交互面板
-├── frontend/src/           # React SPA，11 个页面
+├── frontend/src/           # React SPA，13 个页面
 │                           #   Dashboard、Subscription、Proxies、Rules、Routing、
-│                           #   DNS、Evolution、Logs、Settings、About、Welcome
+│                           #   DNS、Evolution、Logs、Connections、Profiles、
+│                           #   Settings、About、Welcome
 ├── common/                 # 跨平台工具（打开文件/URL、路径、崩溃日志）
 ├── rules/config.json       # 站点组规则（有效状态）：可直接手编，更新时自动保留本地修改
 ├── rules/config.upstream.json # 上游备份（运行时生成，gitignored）：规则更新整体替换；「恢复默认」从这里取回

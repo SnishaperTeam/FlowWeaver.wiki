@@ -2,7 +2,7 @@
 
 # GUI Configuration Guide
 
-Almost all FlowWeaver features can be operated directly in the GUI without editing configuration files. The interface has 11 pages: Dashboard, Subscription, Proxies, Rules, Routing, DNS, Evolution, Logs, Settings, About, Welcome.
+Almost all FlowWeaver features can be operated directly in the GUI without editing configuration files. The interface has 13 pages: Dashboard, Subscription, Proxies, Rules, Routing, DNS, Evolution, Logs, Connections, Profiles, Settings, About, Welcome.
 
 ### 1. Dashboard
 - **Start Proxy**: Starts the local HTTP + SOCKS5 mixed-port proxy.
@@ -61,6 +61,50 @@ On the Rules page:
 - **"Modified" badge**: the rule comes from upstream, but you changed its parameters locally.
 - **"Custom" badge**: the rule was created manually by you.
 - **Revert to default**: rules with the "Modified" badge offer a history-icon action; after confirmation it discards your local changes and restores the upstream default.
+
+### 10. Live Connection Viewer
+
+The "Connections" page in the sidebar shows the connections currently flowing through the core in real time:
+
+*   **Connection details**: host (domain or IP), destination (dialed ip:port), matched rule, effective proxy mode, up/down traffic counters, connection age, and state.
+*   **Search & copy**: the search box filters live by host / rule / mode; each row has a one-click copy of its JSON details for troubleshooting.
+*   **Honest rendering**: unknown or unavailable fields render as "—" instead of being presented as confirmed data.
+*   **Bounded memory**: the core-side connection registry is capped at 4096 entries; the oldest finished connections are evicted, so it never grows without bound.
+
+### 11. Rule Match Explanation
+
+The "Test domain" button at the top of the Rules page: enter a domain (optionally a process name) to simulate how it would be handled.
+
+*   **Consistent with the real engine**: the simulation runs through the exact same matching pipeline as real connections (process rules, auto-routing fallback, MITM downgrade included), so there are never two conflicting implementations.
+*   **Result contents**: the matched rule, effective mode, source (manual/auto/default), upstream, DNS mode, Fake SNI, ECH, plus the candidate rules ranked by priority with their scores (exact > regex > keyword > suffix; a longer pattern wins within a class).
+*   **Clearly marked as simulated**: the result carries a "Simulated" badge — it is a prediction, not the decision made for a real connection.
+
+### 12. Automatic Network Recovery After a Crash
+
+At startup the app automatically detects system proxy settings left behind by an unexpected exit or crash:
+
+*   **Safe recovery**: the leftover system proxy is disabled only when it still matches the marker recorded when the app enabled it — only changes verifiably made by FlowWeaver are ever restored.
+*   **User settings are never overwritten**: if the system proxy has since been changed by you or another program, it is left untouched and only reported in the UI.
+*   **Visible results**: detection and recovery are surfaced through UI notifications and logs; a failed recovery (e.g. missing administrator rights) shows an actionable error message.
+*   Nothing happens when there is no leftover state (clean shutdown, or system proxy was never enabled).
+
+### 13. Configuration Profiles
+
+The standalone "Configuration Profiles" page in the sidebar saves named configuration snapshots for different networks or scenarios (card-grid layout; the active profile is highlighted with a check mark):
+
+*   **Full toolset**: create from current, rename, duplicate, switch, import and export; each profile stores its own rules (including per-site-group DNS modes), upstreams and port.
+*   **Safe switching**: switching stops the proxy and drops active connections, snapshots the current config back into the outgoing profile (unsaved edits are kept), then replaces the live config with the target profile. Restart the proxy manually afterwards (the UI says so).
+*   **Validated imports**: imported files are checked through the same load pipeline as live matching; invalid or future-version profiles are rejected with the reason shown.
+*   **Opt-in and isolated**: installations that never use profiles are completely unaffected; profiles live under the `profiles/` subdirectory of the user config directory, one subdirectory per profile.
+
+### 14. Configuration Migration Report
+
+When loading the configuration at startup involves a version migration, field fixes, backups or validation findings, a dismissible migration report appears at the top of the dashboard:
+
+*   **Graded content**: applied changes (info), warnings (yellow), errors (red — the configuration could not be migrated safely and was left untouched).
+*   **Upgrade protection**: a configuration version newer than this build refuses to load with an "upgrade FlowWeaver first" message — never a silent downgrade.
+*   **Automatic backups**: the original config files are backed up before a migration rewrites them; the backup paths are shown with the report.
+*   Nothing is displayed when no migration happened. Rule-file imports (the profiles feature) validate through the same pipeline.
 
 ---
 

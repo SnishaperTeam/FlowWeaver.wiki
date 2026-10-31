@@ -39,6 +39,15 @@ If the target site supports QUIC (confirm via https://http3check.net/):
 If the target site's IPs are strictly blocked, or the modes above all fail:
 - **Solution**: Point the domain to an available proxy group / node in the subscription rules, or fill a working exit into the rule's "Upstream Address".
 
+### 3. Per-Application Routing
+
+The "Advanced" section of the rule edit dialog now has a "Process" field: fill in a process name (e.g. `Telegram.exe`, `steam.exe`) and the rule only applies to connections coming from that process.
+
+*   **Per-program precision**: the same domain can follow the default rule in the browser while a specific program uses a special mode — no separate port setup needed.
+*   **Matching**: process rules score through the same pipeline as domain rules — when the process matches, a process-scoped rule beats the global rule for the same domain; when it does not, traffic falls back to the global rule (unknown processes fail closed to the default route).
+*   **UI markers**: rule cards with a process show a process badge; the "Test domain" simulation accepts a process name to preview the match.
+*   **Empty = global**: rules without a process behave exactly as before.
+
 ---
 
 > [!TIP]
