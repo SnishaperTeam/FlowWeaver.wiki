@@ -106,6 +106,14 @@ When loading the configuration at startup involves a version migration, field fi
 *   **Automatic backups**: the original config files are backed up before a migration rewrites them; the backup paths are shown with the report.
 *   Nothing is displayed when no migration happened. Rule-file imports (the profiles feature) validate through the same pipeline.
 
+### 15. Diagnostics Export
+
+The "Diagnostics" button on the Logs page exports a zip for bug reports in one click; a preview dialog lists the included files and the redacted fields before anything is written:
+
+*   **Read-only export**: only runtime state and config files are read (diagnostics snapshot, self-check result, sanitized settings/rules copies, sanitized recent logs), so a failure never affects the running proxy.
+*   **Redaction**: credential keys in configs (api_key / token / secret / password / authorization), URL userinfo, query-string tokens and bearer tokens become `[REDACTED]`; an unparseable config is exported as redacted text instead of being silently dropped.
+*   **Output**: the zip sits next to the logs as `flowweaver-diagnostics-<timestamp>.zip` and is revealed in the file manager after export.
+
 ---
 
 > [!NOTE]

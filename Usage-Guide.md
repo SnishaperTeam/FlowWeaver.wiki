@@ -6,7 +6,7 @@
 
 ## 1. 安装与首次运行
 
-1. 从 [Releases](https://github.com/SnishaperTeam/FlowWeaver/releases) 下载对应平台的稳定版本（GUI 与 CLI 均提供，共 12 个构建目标；各平台说明见 [Platform.md](https://github.com/dongle-china/FlowWeaver/blob/main/Platform.md)）。
+1. 从 [Releases](https://github.com/SnishaperTeam/FlowWeaver/releases) 下载对应平台的稳定版本（GUI 与 CLI 均提供，共 12 个构建目标；各平台说明见 [Platform.md](https://github.com/dongle-china/FlowWeaver/blob/main/docs/Platform.md)）。
 2. GUI 运行 `FlowWeaver.exe`；CLI 直接运行 `flowweaver` 进入 TUI 交互面板。
 3. **建议以管理员身份运行**：系统代理写入与 TUN 模式需要管理员权限；开机自启（任务计划程序方式）同样需要，配置后登录时**无 UAC 弹窗**。
 

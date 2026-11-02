@@ -42,6 +42,9 @@ FlowWeaver/
 │   ├── main.go             #   入口 + 命令分发
 │   ├── catalog.go          #   命令目录（help 与 TUI 的单一事实来源）
 │   └── tui.go              #   交互面板
+├── macos/                  # macOS 菜单栏应用（Swift Package + bundle-app.sh）
+├── packaging/              # Linux 打包（nfpm 模板 + 桌面项 + linuxdeploy）
+├── docs/                   # 文档目录（构建、平台、打包、macOS、诊断包等，中/EN/RU）
 ├── frontend/src/           # React SPA，13 个页面
 │                           #   Dashboard、Subscription、Proxies、Rules、Routing、
 │                           #   DNS、Evolution、Logs、Connections、Profiles、
@@ -50,7 +53,7 @@ FlowWeaver/
 ├── rules/config.json       # 站点组规则（有效状态）：可直接手编，更新时自动保留本地修改
 ├── rules/config.upstream.json # 上游备份（运行时生成，gitignored）：规则更新整体替换；「恢复默认」从这里取回
 ├── config/settings.json    # 应用设置：端口、TUN（栈/网卡名）、主题与外观模式、TLS 分片、Cloudflare IP 等
-└── Platform.md / build.md  # 平台支持与构建矩阵文档
+└── README.md               # 项目说明（其余文档见 docs/）
 ```
 
 ## 数据流
@@ -88,7 +91,7 @@ App API (app/app_api.go)
 
 ## 构建与测试
 
-- 全量构建：`.\build_windows.ps1 -All -Silent`（指定平台/架构用 `-Platform windows -Arch x64 -Type cli,gui`；仅后端/前端用三元组 `-Build windows,gui,backend`，scope 是第三项，`-Build backend` 非法。Linux/macOS 用 `./build.sh`；12 目标矩阵见 build.md）
+- 全量构建：`.\build_windows.ps1 -All -Silent`（指定平台/架构用 `-Platform windows -Arch x64 -Type cli,gui`；仅后端/前端用三元组 `-Build windows,gui,backend`，scope 是第三项，`-Build backend` 非法。Linux/macOS 用 `./build.sh`；12 目标矩阵见 docs/build.md）
 - Go 编译检查：`go build -tags with_gvisor ./...`
 - Go 测试：`go test -tags with_gvisor ./...`（`flowweaver/app`、`flowweaver/common`、`flowweaver/core`、`flowweaver/internal/rulesguard`）
 - Go 静态检查：`go vet -tags with_gvisor ./...`

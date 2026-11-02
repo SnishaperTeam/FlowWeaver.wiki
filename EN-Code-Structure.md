@@ -42,6 +42,9 @@ FlowWeaver/
 │   ├── main.go             #   Entry + command dispatch
 │   ├── catalog.go          #   Command catalog (single source of truth for help and TUI)
 │   └── tui.go              #   Interactive panel
+├── macos/                  # macOS menu bar app (Swift Package + bundle-app.sh)
+├── packaging/              # Linux packaging (nfpm template + desktop entry + linuxdeploy)
+├── docs/                   # Documentation (build, platform, packaging, macOS, diagnostics; zh/EN/RU)
 ├── frontend/src/           # React SPA, 13 pages
 │                           #   Dashboard, Subscription, Proxies, Rules, Routing,
 │                           #   DNS, Evolution, Logs, Connections, Profiles,
@@ -50,7 +53,7 @@ FlowWeaver/
 ├── rules/config.json       # Site-group rules (effective state): hand-editable, local edits survive updates
 ├── rules/config.upstream.json # Upstream backup (created at runtime, gitignored): replaced wholesale by rule updates; "Revert to default" restores from here
 ├── config/settings.json    # App settings: ports, TUN (stack/adapter name), theme & appearance mode, TLS fragmentation, Cloudflare IPs, etc.
-└── Platform.md / build.md  # Platform support and build matrix docs
+└── README.md               # Project overview (all other docs live in docs/)
 ```
 
 ## Data Flow
@@ -88,7 +91,7 @@ The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to
 
 ## Build and Test
 
-- Full build: `.\build_windows.ps1 -All -Silent` (per-platform: `-Platform windows -Arch x64 -Type cli,gui`; backend/frontend only: the 3-tuple `-Build windows,gui,backend`, where the scope is the third element — `-Build backend` alone is invalid. Linux/macOS: `./build.sh`; 12-target matrix in build.md)
+- Full build: `.\build_windows.ps1 -All -Silent` (per-platform: `-Platform windows -Arch x64 -Type cli,gui`; backend/frontend only: the 3-tuple `-Build windows,gui,backend`, where the scope is the third element — `-Build backend` alone is invalid. Linux/macOS: `./build.sh`; 12-target matrix in docs/build.md)
 - Go build check: `go build -tags with_gvisor ./...`
 - Go tests: `go test -tags with_gvisor ./...` (`flowweaver/app`, `flowweaver/common`, `flowweaver/core`, `flowweaver/internal/rulesguard`)
 - Go static check: `go vet -tags with_gvisor ./...`

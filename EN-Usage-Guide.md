@@ -6,7 +6,7 @@ This is the complete usage overview of FlowWeaver. Follow the first four section
 
 ## 1. Install and First Run
 
-1. Download the stable build for your platform from [Releases](https://github.com/SnishaperTeam/FlowWeaver/releases) (both GUI and CLI are provided, 12 build targets total; per-platform notes in [Platform_EN.md](https://github.com/dongle-china/FlowWeaver/blob/main/Platform_EN.md)).
+1. Download the stable build for your platform from [Releases](https://github.com/SnishaperTeam/FlowWeaver/releases) (both GUI and CLI are provided, 12 build targets total; per-platform notes in [Platform_EN.md](https://github.com/dongle-china/FlowWeaver/blob/main/docs/Platform_EN.md)).
 2. GUI: run `FlowWeaver.exe`. CLI: run `flowweaver` to open the TUI panel.
 3. **Run as administrator** is recommended: system proxy writes and TUN mode require elevation; autostart (via Task Scheduler) also requires it, and once configured it launches at logon **without a UAC prompt**.
 
