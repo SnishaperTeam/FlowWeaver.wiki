@@ -35,9 +35,8 @@ FlowWeaver/
 │   └── core_admin_*.go     #   Admin elevation
 ├── engine and shared feature packages proxy/ and {subscription,singtun,netiface,
 │         certmanager,cfpool,dohresolver,rules,tlsfrag,sysproxy,evolution}/   # Moved to snishaper-core
-├── pkg/                    # Local feature packages (two)
-│   ├── sysproxy/           #   Thin facade over core's sysproxy.Manager
-│   └── platform/           #   Platform adapters (e.g. DNS restore)
+├── pkg/                    # Local feature packages (one)
+│   └── sysproxy/           #   Thin facade over core's sysproxy.Manager
 ├── internal/rulesguard/    # Data-guard tests for rules/config.json
 ├── cli/                    # Headless CLI (build tag: headless)
 │   ├── main.go             #   Entry + command dispatch

@@ -35,9 +35,8 @@ FlowWeaver/
 │   └── core_admin_*.go     #   管理员提权
 ├── 引擎与共享能力包 proxy/ 与 {subscription,singtun,netiface,certmanager,
 │         cfpool,dohresolver,rules,tlsfrag,sysproxy,evolution}/   # 已迁至 snishaper-core
-├── pkg/                    # 本地功能包（两个）
-│   ├── sysproxy/           #   薄封装：委托 core 的 sysproxy.Manager
-│   └── platform/           #   平台适配（如 DNS 恢复）
+├── pkg/                    # 本地功能包（一个）
+│   └── sysproxy/           #   薄封装：委托 core 的 sysproxy.Manager
 ├── internal/rulesguard/    # rules/config.json 数据守卫测试
 ├── cli/                    # headless CLI（构建标签 headless）
 │   ├── main.go             #   入口 + 命令分发
