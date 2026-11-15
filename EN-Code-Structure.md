@@ -27,7 +27,8 @@ FlowWeaver/
 │   ├── app_recovery.go     #   Startup recovery of a leftover system proxy (crash safety)
 │   ├── autostart_*.go      #   Autostart (Windows: Task Scheduler)
 │   ├── app_tray*.go        #   Tray: build, session watch, reshow
-│   └── app_update*.go      #   Version check, download and self-update install
+│   ├── app_notices.go      #   Announcement center: official notice fetch, local cache and read state
+│   └── app_update*.go      #   Version check (rate-limit-free releases.atom fast path + GitHub API), download (progress events + mirrors) and self-update install
 ├── core/                   # Core process management
 │   ├── core_client.go      #   Core process launch, RPC client (token-authenticated)
 │   ├── core_api.go         #   In-core RPC service (Ping/Shutdown require token match)
@@ -35,16 +36,17 @@ FlowWeaver/
 │   └── core_admin_*.go     #   Admin elevation
 ├── engine and shared feature packages proxy/ and {subscription,singtun,netiface,
 │         certmanager,cfpool,dohresolver,rules,tlsfrag,sysproxy,evolution}/   # Moved to snishaper-core
-├── pkg/                    # Local feature packages (one)
-│   └── sysproxy/           #   Thin facade over core's sysproxy.Manager
+├── pkg/                    # Local feature packages (two)
+│   ├── sysproxy/           #   Thin facade over core's sysproxy.Manager; UpstreamProxyFunc() routes upstream requests through the system proxy (probe result cached with TTL)
+│   └── platform/           #   Platform adapters (e.g. DNS restore)
 ├── internal/rulesguard/    # Data-guard tests for rules/config.json
 ├── cli/                    # Headless CLI (build tag: headless)
 │   ├── main.go             #   Entry + command dispatch
 │   ├── catalog.go          #   Command catalog (single source of truth for help and TUI)
 │   └── tui.go              #   Interactive panel
-├── macos/                  # macOS menu bar app (Swift Package + bundle-app.sh)
-├── packaging/              # Linux packaging (nfpm template + desktop entry + linuxdeploy)
-├── docs/                   # Documentation (build, platform, packaging, macOS, diagnostics; zh/EN/RU)
+├── updater/                # Portable updater (Windows, builds FlowWeaverUpdater.exe)
+│   ├── main.go             #   CLI: -config <json> -package <local package> -sha256 <hash>
+│   └── …                   #   sha256 verify, extract, Authenticode check, install; zero network requests
 ├── frontend/src/           # React SPA, 13 pages
 │                           #   Dashboard, Subscription, Proxies, Rules, Routing,
 │                           #   DNS, Evolution, Logs, Connections, Profiles,
@@ -53,7 +55,7 @@ FlowWeaver/
 ├── rules/config.json       # Site-group rules (effective state): hand-editable, local edits survive updates
 ├── rules/config.upstream.json # Upstream backup (created at runtime, gitignored): replaced wholesale by rule updates; "Revert to default" restores from here
 ├── config/settings.json    # App settings: ports, TUN (stack/adapter name), theme & appearance mode, TLS fragmentation, Cloudflare IPs, etc.
-└── README.md               # Project overview (all other docs live in docs/)
+└── Platform.md / build.md  # Platform support and build matrix docs
 ```
 
 ## Data Flow
@@ -76,6 +78,8 @@ App API (app/app_api.go)
 - WireGuard tunnels run on a userspace IP stack — no kernel NIC, no routing table changes; TUN UDP traffic goes through `singtun`'s UDP relay via the currently selected subscription node.
 - TUN data plane only **sniffs domains for routing rebuild** (reads the first packet for SNI when fake-ip reverse lookup fails) and **never rewrites the ClientHello** — the TLS transcript hash covers the entire handshake, and modifying bytes in transit causes bad record MAC errors. SNI masquerading happens only at the TLS endpoint (MITM outbound replay).
 - Core RPC isolation: the core and its client authenticate with a one-shot token (`Ping`/`Shutdown` both verify it), so overlapping instances cannot kill a freshly started core.
+- Upstream requests go through the system proxy: every request to upstream services (GitHub) — notices, update checks/downloads — prefers the system proxy (`UpstreamProxyFunc()` in `pkg/sysproxy`, probe result cached with TTL) and falls back to a direct connection when it is unreachable.
+- Self-update split: the main app handles version checks (the `releases.atom` fast path avoids GitHub API rate limits; the API is called once only when a newer release exists) and downloads (progress events + mirrors); the `FlowWeaverUpdater.exe` only verifies the sha256, extracts and installs (`-package`/`-sha256`) — it makes zero network requests. Installation has two modes: if the package contains an Inno Setup installer it runs via runas; a flat portable package (contains `flowweaver.exe`, no installer) is installed by closing the app processes, overwriting the application directory in place, and relaunching the app (the running updater renames itself aside first; the old copy is deleted on reboot; `config/settings.json` and `rules/config.json` are user data and are preserved, not overwritten — they are managed from the in-app pages).
 
 ## snishaper-core Dependency
 
@@ -91,7 +95,7 @@ The proxy engine comes from `github.com/SnishaperTeam/snishaper-core` (pinned to
 
 ## Build and Test
 
-- Full build: `.\build_windows.ps1 -All -Silent` (per-platform: `-Platform windows -Arch x64 -Type cli,gui`; backend/frontend only: the 3-tuple `-Build windows,gui,backend`, where the scope is the third element — `-Build backend` alone is invalid. Linux/macOS: `./build.sh`; 12-target matrix in docs/build.md)
+- Full build: `.\build_windows.ps1 -All -Silent` (per-platform: `-Platform windows -Arch x64 -Type cli,gui`; backend/frontend only: the 3-tuple `-Build windows,gui,backend`, where the scope is the third element — `-Build backend` alone is invalid. Linux/macOS: `./build.sh`; 12-target matrix in build.md)
 - Go build check: `go build -tags with_gvisor ./...`
 - Go tests: `go test -tags with_gvisor ./...` (`flowweaver/app`, `flowweaver/common`, `flowweaver/core`, `flowweaver/internal/rulesguard`)
 - Go static check: `go vet -tags with_gvisor ./...`

@@ -27,7 +27,8 @@ FlowWeaver/
 │   ├── app_recovery.go     #   启动时恢复上次异常退出遗留的系统代理（崩溃安全）
 │   ├── autostart_*.go      #   开机自启（Windows: 任务计划程序）
 │   ├── app_tray*.go        #   托盘：构建、会话监听、reshow
-│   └── app_update*.go      #   版本检查、下载与自更新安装
+│   ├── app_notices.go      #   公告中心：官方公告拉取、本地缓存与已读状态
+│   └── app_update*.go      #   版本检查（releases.atom 免配额快路径 + GitHub API）、下载（含进度事件与镜像源）与自更新安装
 ├── core/                   # 核心进程管理
 │   ├── core_client.go      #   核心进程拉起、RPC 客户端（带 token 鉴权）
 │   ├── core_api.go         #   核心内 RPC 服务（Ping/Shutdown 需 token 校验）
@@ -35,16 +36,17 @@ FlowWeaver/
 │   └── core_admin_*.go     #   管理员提权
 ├── 引擎与共享能力包 proxy/ 与 {subscription,singtun,netiface,certmanager,
 │         cfpool,dohresolver,rules,tlsfrag,sysproxy,evolution}/   # 已迁至 snishaper-core
-├── pkg/                    # 本地功能包（一个）
-│   └── sysproxy/           #   薄封装：委托 core 的 sysproxy.Manager
+├── pkg/                    # 本地功能包（两个）
+│   ├── sysproxy/           #   薄封装：委托 core 的 sysproxy.Manager；UpstreamProxyFunc() 让上游请求走系统代理（探测结果带 TTL 缓存）
+│   └── platform/           #   平台适配（如 DNS 恢复）
 ├── internal/rulesguard/    # rules/config.json 数据守卫测试
 ├── cli/                    # headless CLI（构建标签 headless）
 │   ├── main.go             #   入口 + 命令分发
 │   ├── catalog.go          #   命令目录（help 与 TUI 的单一事实来源）
 │   └── tui.go              #   交互面板
-├── macos/                  # macOS 菜单栏应用（Swift Package + bundle-app.sh）
-├── packaging/              # Linux 打包（nfpm 模板 + 桌面项 + linuxdeploy）
-├── docs/                   # 文档目录（构建、平台、打包、macOS、诊断包等，中/EN/RU）
+├── updater/                # 便携更新器（Windows，产物 FlowWeaverUpdater.exe）
+│   ├── main.go             #   CLI：-config <json> -package <本地包> -sha256 <哈希>
+│   └── …                   #   只做 sha256 校验、解压、Authenticode 验证、安装；零网络请求
 ├── frontend/src/           # React SPA，13 个页面
 │                           #   Dashboard、Subscription、Proxies、Rules、Routing、
 │                           #   DNS、Evolution、Logs、Connections、Profiles、
@@ -53,7 +55,7 @@ FlowWeaver/
 ├── rules/config.json       # 站点组规则（有效状态）：可直接手编，更新时自动保留本地修改
 ├── rules/config.upstream.json # 上游备份（运行时生成，gitignored）：规则更新整体替换；「恢复默认」从这里取回
 ├── config/settings.json    # 应用设置：端口、TUN（栈/网卡名）、主题与外观模式、TLS 分片、Cloudflare IP 等
-└── README.md               # 项目说明（其余文档见 docs/）
+└── Platform.md / build.md  # 平台支持与构建矩阵文档
 ```
 
 ## 数据流
@@ -76,6 +78,8 @@ App API (app/app_api.go)
 - WireGuard 隧道以用户态 IP 栈运行：不创建内核网卡、不改系统路由表；TUN 的 UDP 流量经 `singtun` 的 UDP relay 走当前订阅节点。
 - TUN 数据面只做**域名嗅探重建**（fake-ip 反查失败时读首包嗅探 SNI），**绝不改写 ClientHello** —— TLS 转录哈希覆盖整个握手包，中途改字节会导致 bad record MAC；SNI 伪装只在 TLS 端点侧（MITM 出站重放）进行。
 - 核心进程 RPC 隔离：核心与客户端之间用一次性 token 鉴权（`Ping`/`Shutdown` 均需校验），避免重叠实例误杀新核心。
+- 上游请求走系统代理：公告、更新检查/下载等所有访问上游服务（GitHub）的请求优先走系统代理（`pkg/sysproxy` 的 `UpstreamProxyFunc()`，探测结果带 TTL 缓存），系统代理不可用时回落直连。
+- 自更新分工：主程序负责检查更新（`releases.atom` 快路径避免 GitHub API 限流，有新版才调一次 API）与下载（进度事件 + 镜像源）；更新器 `FlowWeaverUpdater.exe` 只负责 sha256 校验、解压与安装（`-package`/`-sha256`），自身零网络请求。安装分两种：包内含 Inno 安装器时走 runas 安装流程；扁平便携包（含 `flowweaver.exe`、无安装器）则结束应用进程后原地覆盖应用目录，再重新拉起主程序（运行中的更新器先改名让位，旧文件重启后删除；`config/settings.json` 与 `rules/config.json` 属于用户数据，覆盖时保留不动，由应用内页面管理）。
 
 ## snishaper-core 依赖
 
@@ -91,7 +95,7 @@ App API (app/app_api.go)
 
 ## 构建与测试
 
-- 全量构建：`.\build_windows.ps1 -All -Silent`（指定平台/架构用 `-Platform windows -Arch x64 -Type cli,gui`；仅后端/前端用三元组 `-Build windows,gui,backend`，scope 是第三项，`-Build backend` 非法。Linux/macOS 用 `./build.sh`；12 目标矩阵见 docs/build.md）
+- 全量构建：`.\build_windows.ps1 -All -Silent`（指定平台/架构用 `-Platform windows -Arch x64 -Type cli,gui`；仅后端/前端用三元组 `-Build windows,gui,backend`，scope 是第三项，`-Build backend` 非法。Linux/macOS 用 `./build.sh`；12 目标矩阵见 build.md）
 - Go 编译检查：`go build -tags with_gvisor ./...`
 - Go 测试：`go test -tags with_gvisor ./...`（`flowweaver/app`、`flowweaver/common`、`flowweaver/core`、`flowweaver/internal/rulesguard`）
 - Go 静态检查：`go vet -tags with_gvisor ./...`

@@ -118,3 +118,13 @@ The "Diagnostics" button on the Logs page exports a zip for bug reports in one c
 
 > [!NOTE]
 > After GUI operations, make sure to click "Save Config" — changes take effect immediately without restarting. All GUI changes are written to the configuration files automatically (rule edits go to the effective rules file `rules/config.json`, so a rules update never overwrites them).
+
+### 15. Announcements
+
+The announcement strip at the top of the dashboard shows official maintenance notices, release updates and subscription changes, fetched from `https://jetcpp.ccwu.cc/api/notices` with a 10-minute cache:
+
+*   **Unread first**: the strip always shows the newest unread announcement; "View all" opens the history list and the close button marks the current one as read.
+*   **History archive**: history is sorted by publish time (pinned first); expired announcements stay listed but are dimmed.
+*   **Multilingual**: each announcement ships Chinese, English and Russian texts, following the UI language with Chinese fallback.
+*   **Offline fallback**: when the fetch fails, the local cache (`config/notices_cache.json`) is used with a staleness notice; nothing is shown when nothing was ever fetched.
+*   **Fetch order**: local proxy (when the proxy runs) → direct → CDN mirror, so censored networks need no extra configuration.

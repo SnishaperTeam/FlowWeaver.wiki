@@ -9,6 +9,8 @@
 - [ ] [界面配置指南](GUI-Configuration)
 - [ ] [证书重新安装](Installation-Certificate)
 - [ ] [CLI 命令参考](CLI-Reference)
+- [ ] [便携式自动更新器](Portable-Updater)
+- [ ] [CI 与 PR 自动化](CI-Automation)
 - [ ] [代码结构](Code-Structure)
 - [ ] [常见问题与排障](FAQ)
 
@@ -23,5 +25,7 @@
 - [ ] [GUI Configuration](EN-GUI-Configuration)
 - [ ] [Certificate Installation](EN-Installation-Certificate)
 - [ ] [CLI Reference](EN-CLI-Reference)
+- [ ] [Portable Auto-Updater](EN-Portable-Updater)
+- [ ] [CI & PR Automation](EN-CI-Automation)
 - [ ] [Code Structure](EN-Code-Structure)
 - [ ] [FAQ](EN-FAQ)
