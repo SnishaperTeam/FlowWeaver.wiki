@@ -36,9 +36,8 @@ FlowWeaver/
 │   └── core_admin_*.go     #   管理员提权
 ├── 引擎与共享能力包 proxy/ 与 {subscription,singtun,netiface,certmanager,
 │         cfpool,dohresolver,rules,tlsfrag,sysproxy,evolution}/   # 已迁至 snishaper-core
-├── pkg/                    # 本地功能包（两个）
-│   ├── sysproxy/           #   薄封装：委托 core 的 sysproxy.Manager；UpstreamProxyFunc() 让上游请求走系统代理（探测结果带 TTL 缓存）
-│   └── platform/           #   平台适配（如 DNS 恢复）
+├── pkg/                    # 本地功能包（一个）
+│   └── sysproxy/           #   薄封装：委托 core 的 sysproxy.Manager；UpstreamProxyFunc() 让上游请求走系统代理（探测结果带 TTL 缓存）
 ├── internal/rulesguard/    # rules/config.json 数据守卫测试
 ├── cli/                    # headless CLI（构建标签 headless）
 │   ├── main.go             #   入口 + 命令分发
@@ -47,6 +46,9 @@ FlowWeaver/
 ├── updater/                # 便携更新器（Windows，产物 FlowWeaverUpdater.exe）
 │   ├── main.go             #   CLI：-config <json> -package <本地包> -sha256 <哈希>
 │   └── …                   #   只做 sha256 校验、解压、Authenticode 验证、安装；零网络请求
+├── macos/                  # macOS 菜单栏应用（Swift Package + bundle-app.sh）
+├── packaging/              # Linux 打包（nfpm 模板 + 桌面项 + linuxdeploy）
+├── docs/                   # 文档目录（构建、平台、打包、macOS、诊断包等，中/EN/RU）
 ├── frontend/src/           # React SPA，13 个页面
 │                           #   Dashboard、Subscription、Proxies、Rules、Routing、
 │                           #   DNS、Evolution、Logs、Connections、Profiles、
@@ -55,7 +57,7 @@ FlowWeaver/
 ├── rules/config.json       # 站点组规则（有效状态）：可直接手编，更新时自动保留本地修改
 ├── rules/config.upstream.json # 上游备份（运行时生成，gitignored）：规则更新整体替换；「恢复默认」从这里取回
 ├── config/settings.json    # 应用设置：端口、TUN（栈/网卡名）、主题与外观模式、TLS 分片、Cloudflare IP 等
-└── Platform.md / build.md  # 平台支持与构建矩阵文档
+└── README.md               # 项目说明（其余文档见 docs/）
 ```
 
 ## 数据流
@@ -95,7 +97,7 @@ App API (app/app_api.go)
 
 ## 构建与测试
 
-- 全量构建：`.\build_windows.ps1 -All -Silent`（指定平台/架构用 `-Platform windows -Arch x64 -Type cli,gui`；仅后端/前端用三元组 `-Build windows,gui,backend`，scope 是第三项，`-Build backend` 非法。Linux/macOS 用 `./build.sh`；12 目标矩阵见 build.md）
+- 全量构建：`.\build_windows.ps1 -All -Silent`（指定平台/架构用 `-Platform windows -Arch x64 -Type cli,gui`；仅后端/前端用三元组 `-Build windows,gui,backend`，scope 是第三项，`-Build backend` 非法。Linux/macOS 用 `./build.sh`；12 目标矩阵见 docs/build.md）
 - Go 编译检查：`go build -tags with_gvisor ./...`
 - Go 测试：`go test -tags with_gvisor ./...`（`flowweaver/app`、`flowweaver/common`、`flowweaver/core`、`flowweaver/internal/rulesguard`）
 - Go 静态检查：`go vet -tags with_gvisor ./...`
