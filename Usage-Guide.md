@@ -77,7 +77,10 @@ flowweaver sub test           # 逐个测试节点连通性
 
 ## 8. 开机自启
 
-- **GUI**：设置中开启。使用 Windows 任务计划程序，登录时自动启动且无 UAC 弹窗。
+- **GUI**：设置中开启，并可在「自启方式」中选择注册机制（同一时刻只保留一种，切换时自动清理旧机制）：
+    - **任务计划程序**（默认）：登录时启动且**无 UAC 弹窗**；
+    - **Windows 服务**：安装 `FlowWeaverAutostart` 服务（session 0 宿主进程，以提权 token 在用户会话拉起界面，同样**无 UAC 弹窗**）；
+    - **注册表**：HKCU `Run` 键，登录时以普通权限启动后自动提权（**弹一次 UAC**）。
 - **CLI**：`flowweaver autostart on --with-proxy`（独立条目，不影响桌面端）。
 
 ## 9. 命令行（CLI）

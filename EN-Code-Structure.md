@@ -25,7 +25,7 @@ FlowWeaver/
 │   ├── app_system.go       #   System proxy toggle (registry writes)
 │   ├── app_profiles.go     #   Configuration profiles: named snapshots (list/create/rename/duplicate/switch/import/export)
 │   ├── app_recovery.go     #   Startup recovery of a leftover system proxy (crash safety)
-│   ├── autostart_*.go      #   Autostart (Windows: Task Scheduler)
+ │   ├── autostart_*.go      #   Autostart (Windows: selectable Task Scheduler / service / registry method, see Settings)
 │   ├── app_tray*.go        #   Tray: build, session watch, reshow
 │   ├── app_notices.go      #   Notice center: official notice fetching, local cache and read state
 │   └── app_update*.go      #   Version check (releases.atom quota-free fast path + GitHub API), download (progress events + mirrors) and self-update install

@@ -25,7 +25,7 @@ FlowWeaver/
 │   ├── app_system.go       #   系统代理开关（注册表写入）
 │   ├── app_profiles.go     #   配置文件：命名快照（列表/创建/重命名/复制/切换/导入/导出）
 │   ├── app_recovery.go     #   启动时恢复上次异常退出遗留的系统代理（崩溃安全）
-│   ├── autostart_*.go      #   开机自启（Windows: 任务计划程序）
+ │   ├── autostart_*.go      #   开机自启（Windows: 任务计划程序/服务/注册表三种可选方式，见设置页）
 │   ├── app_tray*.go        #   托盘：构建、会话监听、reshow
 │   ├── app_notices.go      #   公告中心：官方公告拉取、本地缓存与已读状态
 │   └── app_update*.go      #   版本检查（releases.atom 免配额快路径 + GitHub API）、下载（含进度事件与镜像源）与自更新安装

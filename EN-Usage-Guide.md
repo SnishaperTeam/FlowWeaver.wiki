@@ -77,7 +77,10 @@ Each site group can use one of the following modes (usable with built-in rules w
 
 ## 8. Autostart
 
-- **GUI**: enable in Settings. Uses the Windows Task Scheduler; starts at logon without a UAC prompt.
+- **GUI**: enable in Settings and pick the registration mechanism under "Autostart method" (exactly one stays registered; switching cleans up the previous one):
+    - **Task Scheduler** (default): starts at logon **without a UAC prompt**;
+    - **Windows service**: installs the `FlowWeaverAutostart` service (a session-0 host process that launches the UI in the user session with the elevated token — also **no UAC prompt**);
+    - **Registry**: HKCU `Run` value, starts unelevated at logon and self-elevates (**one UAC prompt**).
 - **CLI**: `flowweaver autostart on --with-proxy` (separate entry, does not affect the desktop app).
 
 ## 9. Command Line (CLI)
